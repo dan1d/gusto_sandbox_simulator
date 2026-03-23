@@ -1,0 +1,309 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+require "gusto_sandbox_simulator"
+require "thor"
+
+module GustoSandboxSimulator
+  # Command-line interface for Gusto Sandbox Simulator
+  class CLI < Thor
+    class_option :verbose, type: :boolean, aliases: "-v", desc: "Enable verbose logging"
+    class_option :company, type: :string, aliases: "-c", desc: "Company UUID to use (from .env.json)"
+    class_option :company_index, type: :numeric, aliases: "-i", desc: "Company index to use (0-based)"
+
+    desc "companies", "List available companies from .env.json"
+    def companies
+      puts "Gusto Sandbox Simulator - Available Companies"
+      puts "=" * 60
+
+      config = GustoSandboxSimulator.configuration
+      comps = config.available_companies
+
+      if comps.empty?
+        puts "No companies found in .env.json"
+        return
+      end
+
+      puts "\n#{"Index".ljust(6)} #{"Company UUID".ljust(40)} Name"
+      puts "-" * 60
+
+      comps.each_with_index do |comp, idx|
+        puts "#{idx.to_s.ljust(6)} #{(comp[:uuid] || "N/A").ljust(40)} #{comp[:name] || "N/A"}"
+      end
+
+      puts "\nUse: simulate <command> -i <index> or -c <company_uuid>"
+    end
+
+    desc "setup", "Set up employees in the Gusto sandbox company"
+    def setup
+      configure_logging
+
+      puts "Gusto Sandbox Simulator - Employee Setup"
+      puts "=" * 50
+
+      generator = Generators::EntityGenerator.new
+      result = generator.setup_all
+
+      puts "\nSetup complete!"
+      puts "  Created: #{result[:created]}"
+      puts "  Found:   #{result[:found]}"
+      puts "  Total:   #{result[:total]}"
+    end
+
+    desc "process", "Process unprocessed payrolls (fill compensations and submit)"
+    def process
+      configure_logging
+
+      puts "Gusto Sandbox Simulator - Process Payrolls"
+      puts "=" * 50
+
+      generator = Generators::PayrollGenerator.new
+      result = generator.process_unprocessed
+
+      puts "\nPayroll processing complete!"
+      puts "  Processed: #{result[:processed]}"
+      puts "  Skipped:   #{result[:skipped]}"
+      puts "  Errors:    #{result[:errors].size}"
+
+      result[:errors].each { |e| puts "    - #{e}" } if result[:errors].any?
+    end
+
+    desc "sync", "Sync processed payrolls from Gusto to local database"
+    option :start_date, type: :string, aliases: "-s", desc: "Start date (YYYY-MM-DD)"
+    option :end_date, type: :string, aliases: "-e", desc: "End date (YYYY-MM-DD)"
+    def sync
+      configure_logging
+      require_db_connection!
+
+      puts "Gusto Sandbox Simulator - Sync Payrolls"
+      puts "=" * 50
+
+      generator = Generators::PayrollGenerator.new
+      start_date = options[:start_date] ? Date.parse(options[:start_date]) : nil
+      end_date = options[:end_date] ? Date.parse(options[:end_date]) : nil
+
+      payrolls = generator.sync_processed(start_date: start_date, end_date: end_date)
+
+      puts "\nSynced #{payrolls.size} processed payrolls"
+
+      payrolls.each do |p|
+        period = p["pay_period"] || {}
+        totals = p["totals"] || {}
+        puts "  #{period["start_date"]} - #{period["end_date"]}: " \
+             "Gross $#{totals["gross_pay"]} | Net $#{totals["net_pay"]} | " \
+             "#{(p["employee_compensations"] || []).size} employees"
+      end
+    end
+
+    desc "status", "Show current Gusto company status"
+    def status
+      configure_logging
+
+      puts "Gusto Sandbox Simulator - Status"
+      puts "=" * 50
+
+      services = Services::Gusto::ServicesManager.new
+
+      company = services.company.get_company
+      employees = services.employee.list_employees
+      payrolls = services.payroll.list_payrolls
+
+      puts "\nCompany: #{company["name"] || company["trade_name"] || "N/A"}"
+      puts "  UUID:       #{config.company_uuid}"
+      puts "  EIN:        #{company["ein"] || "N/A"}"
+      puts ""
+      puts "Entity Counts:"
+      puts "  Employees:     #{employees.size}"
+      puts "  Payroll Runs:  #{payrolls.size}"
+
+      processed = payrolls.count { |p| p["processed"] }
+      unprocessed = payrolls.size - processed
+      puts "    Processed:   #{processed}"
+      puts "    Unprocessed: #{unprocessed}"
+
+      return unless employees.any?
+
+      puts "\nEmployees:"
+      employees.each do |emp|
+        puts "  - #{emp["first_name"]} #{emp["last_name"]}"
+      end
+    end
+
+    desc "payrolls", "List recent payrolls"
+    option :limit, type: :numeric, aliases: "-n", default: 10, desc: "Number to show"
+    option :processed, type: :boolean, aliases: "-p", desc: "Only show processed"
+    def payrolls
+      configure_logging
+
+      puts "Gusto Sandbox Simulator - Payrolls"
+      puts "=" * 50
+
+      services = Services::Gusto::ServicesManager.new
+      runs = if options[:processed]
+               services.payroll.processed_payrolls
+             else
+               services.payroll.list_payrolls
+             end
+
+      if runs.empty?
+        puts "No payrolls found."
+        return
+      end
+
+      display = runs.first(options[:limit])
+      puts "\nFound #{runs.size} payrolls (showing #{display.size}):\n\n"
+
+      display.each do |p|
+        period = p["pay_period"] || {}
+        totals = p["totals"] || {}
+        status_tag = p["processed"] ? "[PROCESSED]" : "[PENDING]  "
+        emps = (p["employee_compensations"] || []).size
+        puts "#{status_tag} #{period["start_date"]} - #{period["end_date"]} | " \
+             "Gross: $#{totals["gross_pay"] || "0.00"} | #{emps} employees"
+      end
+    end
+
+    desc "delete", "Delete all local employee records"
+    option :confirm, type: :boolean, desc: "Confirm deletion"
+    def delete
+      unless options[:confirm]
+        puts "This will delete all LOCAL employee records."
+        puts "Run with --confirm to proceed."
+        return
+      end
+
+      configure_logging
+      require_db_connection!
+
+      generator = Generators::EntityGenerator.new
+      generator.delete_all
+
+      puts "All local records deleted."
+    end
+
+    # Database management subcommand
+    desc "db SUBCOMMAND", "Database management commands"
+    subcommand "db", Class.new(Thor) {
+      def self.banner(task, _namespace = true, _subcommand = true)
+        "simulate db #{task.usage}"
+      end
+
+      namespace "db"
+
+      desc "create", "Create the PostgreSQL database"
+      def create
+        db = GustoSandboxSimulator::Database
+        url = db.database_url
+        puts "Creating database..."
+        db.create!(url)
+        puts "Done."
+      rescue GustoSandboxSimulator::Error => e
+        puts "Error: #{e.message}"
+        exit 1
+      end
+
+      desc "migrate", "Run pending migrations"
+      def migrate
+        db = GustoSandboxSimulator::Database
+        url = db.database_url
+        puts "Connecting and running migrations..."
+        db.connect!(url)
+        db.migrate!
+        puts "Done."
+      rescue GustoSandboxSimulator::Error => e
+        puts "Error: #{e.message}"
+        exit 1
+      end
+
+      desc "seed", "Seed the database with restaurant employee data"
+      option :type, type: :string, desc: "Business type (default: restaurant)"
+      def seed
+        db = GustoSandboxSimulator::Database
+        url = db.database_url
+        puts "Connecting and seeding..."
+        db.connect!(url)
+        bt = options[:type]&.to_sym
+        result = db.seed!(business_type: bt)
+        puts "Seeded: #{result[:business_types]} business types, #{result[:employees]} employees"
+        puts "  (#{result[:created]} created, #{result[:found]} already existed)"
+      rescue GustoSandboxSimulator::Error => e
+        puts "Error: #{e.message}"
+        exit 1
+      end
+
+      desc "reset", "Drop, create, migrate, and seed the database"
+      option :type, type: :string, desc: "Business type (default: restaurant)"
+      option :confirm, type: :boolean, desc: "Confirm destructive operation"
+      def reset
+        unless options[:confirm]
+          puts "This will DROP and recreate the database. All data will be lost."
+          puts "Run with --confirm to proceed."
+          return
+        end
+
+        db = GustoSandboxSimulator::Database
+        url = db.database_url
+
+        puts "Dropping database..."
+        db.drop!(url)
+
+        puts "Creating database..."
+        db.create!(url)
+
+        puts "Connecting and running migrations..."
+        db.connect!(url)
+        db.migrate!
+
+        puts "Seeding..."
+        bt = options[:type]&.to_sym
+        result = db.seed!(business_type: bt)
+        puts "Seeded: #{result[:business_types]} business types, #{result[:employees]} employees"
+        puts "Done."
+      rescue GustoSandboxSimulator::Error => e
+        puts "Error: #{e.message}"
+        exit 1
+      end
+    }
+
+    desc "version", "Show version"
+    def version
+      puts "Gusto Sandbox Simulator v#{GustoSandboxSimulator::VERSION}"
+    end
+
+    private
+
+    def config
+      GustoSandboxSimulator.configuration
+    end
+
+    def require_db_connection!
+      url = Database.database_url
+      Database.connect!(url) unless Database.connected?
+    rescue Error => e
+      puts "Database not available: #{e.message}"
+      puts "Run 'simulate db create && simulate db migrate' first."
+      exit 1
+    end
+
+    def configure_logging
+      cfg = GustoSandboxSimulator.configuration
+
+      cfg.logger.level = if options[:verbose]
+                           Logger::DEBUG
+                         else
+                           Logger::INFO
+                         end
+
+      if options[:company]
+        cfg.load_company(company_uuid: options[:company])
+      elsif options[:company_index]
+        cfg.load_company(index: options[:company_index])
+      end
+
+      puts "Using company: #{cfg.company_uuid}"
+    end
+  end
+end
+
+GustoSandboxSimulator::CLI.start(ARGV)
