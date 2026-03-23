@@ -16,7 +16,7 @@ module GustoSandboxSimulator
 
       validates :gusto_payroll_id, uniqueness: true, allow_nil: true
 
-      scope :processed, -> { where(status: "processed") }
+      scope :processed, -> { where(status: 'processed') }
       scope :for_company, ->(uuid) { where(gusto_company_uuid: uuid) }
 
       def gross_pay

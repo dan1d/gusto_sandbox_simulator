@@ -2,7 +2,7 @@
 
 class CreateBusinessTypes < ActiveRecord::Migration[8.0]
   def change
-    create_table :business_types, id: :uuid, default: "gen_random_uuid()" do |t|
+    create_table :business_types, id: :uuid, default: 'gen_random_uuid()' do |t|
       t.string :key, null: false
       t.string :name, null: false
       t.string :industry, null: false

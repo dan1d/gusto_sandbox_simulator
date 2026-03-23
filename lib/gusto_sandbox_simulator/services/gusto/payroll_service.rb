@@ -21,7 +21,7 @@ module GustoSandboxSimulator
 
           result = request(:get, "companies/#{uuid}/payrolls",
                            params: params.empty? ? nil : params,
-                           resource_type: "Payroll")
+                           resource_type: 'Payroll')
           result.is_a?(Array) ? result : []
         end
 
@@ -30,10 +30,10 @@ module GustoSandboxSimulator
         # @param company_uuid [String] Gusto company UUID
         # @param payroll_id [String] Gusto payroll UUID
         # @return [Hash] Payroll details with employee compensations
-        def get_payroll(company_uuid: nil, payroll_id:)
+        def get_payroll(payroll_id:, company_uuid: nil)
           uuid = company_uuid || config.company_uuid
           request(:get, "companies/#{uuid}/payrolls/#{payroll_id}",
-                  resource_type: "Payroll", resource_id: payroll_id)
+                  resource_type: 'Payroll', resource_id: payroll_id)
         end
 
         # Update payroll with employee compensations
@@ -42,13 +42,13 @@ module GustoSandboxSimulator
         # @param payroll_id [String] Gusto payroll UUID
         # @param employee_compensations [Array<Hash>] Compensation data per employee
         # @return [Hash] Updated payroll
-        def update_payroll(company_uuid: nil, payroll_id:, employee_compensations:)
+        def update_payroll(payroll_id:, employee_compensations:, company_uuid: nil)
           uuid = company_uuid || config.company_uuid
           payload = { employee_compensations: employee_compensations }
 
           request(:put, "companies/#{uuid}/payrolls/#{payroll_id}",
                   payload: payload,
-                  resource_type: "Payroll", resource_id: payroll_id)
+                  resource_type: 'Payroll', resource_id: payroll_id)
         end
 
         # Submit payroll for processing
@@ -56,10 +56,10 @@ module GustoSandboxSimulator
         # @param company_uuid [String] Gusto company UUID
         # @param payroll_id [String] Gusto payroll UUID
         # @return [Hash] Submitted payroll
-        def submit_payroll(company_uuid: nil, payroll_id:)
+        def submit_payroll(payroll_id:, company_uuid: nil)
           uuid = company_uuid || config.company_uuid
           request(:put, "companies/#{uuid}/payrolls/#{payroll_id}/submit",
-                  resource_type: "Payroll", resource_id: payroll_id)
+                  resource_type: 'Payroll', resource_id: payroll_id)
         end
 
         # Create an off-cycle payroll
@@ -70,19 +70,19 @@ module GustoSandboxSimulator
         # @param end_date [String] Pay period end
         # @param check_date [String] Check date
         # @return [Hash] Created payroll
-        def create_off_cycle_payroll(company_uuid: nil, off_cycle_reason:, start_date:, end_date:, check_date:)
+        def create_off_cycle_payroll(off_cycle_reason:, start_date:, end_date:, check_date:, company_uuid: nil)
           uuid = company_uuid || config.company_uuid
           payload = {
             off_cycle: true,
             off_cycle_reason: off_cycle_reason,
             start_date: start_date.to_s,
             end_date: end_date.to_s,
-            check_date: check_date.to_s,
+            check_date: check_date.to_s
           }
 
           request(:post, "companies/#{uuid}/payrolls",
                   payload: payload,
-                  resource_type: "Payroll")
+                  resource_type: 'Payroll')
         end
 
         # List unprocessed payrolls that need compensation data

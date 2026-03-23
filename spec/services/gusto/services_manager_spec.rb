@@ -32,4 +32,14 @@ RSpec.describe GustoSandboxSimulator::Services::Gusto::ServicesManager do
       expect(manager.company).not_to be(original)
     end
   end
+
+  describe "thread safety" do
+    it "returns the same service from concurrent access" do
+      services = Array.new(5) do
+        Thread.new { manager.company }
+      end.map(&:value)
+
+      expect(services.uniq.size).to eq(1)
+    end
+  end
 end

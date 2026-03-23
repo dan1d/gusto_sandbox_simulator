@@ -2,7 +2,7 @@
 
 class CreateDailySummaries < ActiveRecord::Migration[8.0]
   def change
-    create_table :daily_summaries, id: :uuid, default: "gen_random_uuid()" do |t|
+    create_table :daily_summaries, id: :uuid, default: 'gen_random_uuid()' do |t|
       t.string :gusto_company_uuid, null: false
       t.date :business_date, null: false
       t.integer :payroll_run_count, default: 0

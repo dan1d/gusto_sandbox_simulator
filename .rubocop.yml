@@ -1,24 +1,60 @@
-require:
+plugins:
   - rubocop-rspec
 
 AllCops:
-  TargetRubyVersion: 3.2
+  TargetRubyVersion: 3.4
   NewCops: enable
   Exclude:
-    - "spec/**/*"
-    - "bin/*"
+    - 'spec/**/*'
+    - 'bin/*'
 
 Style/Documentation:
   Enabled: false
 
 Metrics/MethodLength:
-  Max: 25
+  Max: 50
 
 Metrics/AbcSize:
-  Max: 30
+  Max: 45
 
 Metrics/ClassLength:
   Max: 200
+
+Metrics/CyclomaticComplexity:
+  Max: 10
+
+Metrics/PerceivedComplexity:
+  Max: 10
+
+Metrics/ParameterLists:
+  Max: 10
+
+Naming/VariableNumber:
+  EnforcedStyle: snake_case
+  AllowedIdentifiers:
+    - line_cook_1
+    - line_cook_2
+    - server_1
+    - server_2
+    - server_3
+    - bartender_1
+    - bartender_2
+
+Gemspec/RequiredRubyVersion:
+  Enabled: false
+
+Gemspec/DevelopmentDependencies:
+  Enabled: false
+
+Naming/PredicateMethod:
+  Enabled: false
+
+Metrics/BlockLength:
+  Exclude:
+    - 'lib/**/factories/**/*'
+
+Layout/LineLength:
+  Max: 130
 
 RSpec/ExampleLength:
   Max: 20

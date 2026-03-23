@@ -14,27 +14,27 @@ module GustoSandboxSimulator
 
       # Typical restaurant compensation ranges (cents per hour or annual salary in cents)
       HOURLY_RANGES = {
-        "Line Cook" => 1_600..1_900,
-        "Prep Cook" => 1_400..1_600,
-        "Dishwasher" => 1_300..1_500,
-        "Server" => 500..600,
-        "Bartender" => 650..800,
-        "Host" => 1_300..1_500,
-        "Busser" => 1_100..1_300,
+        'Line Cook' => 1_600..1_900,
+        'Prep Cook' => 1_400..1_600,
+        'Dishwasher' => 1_300..1_500,
+        'Server' => 500..600,
+        'Bartender' => 650..800,
+        'Host' => 1_300..1_500,
+        'Busser' => 1_100..1_300
       }.freeze
 
       # Standard bi-weekly hours by role
       BIWEEKLY_HOURS = {
-        "Head Chef" => 0, # salaried
-        "Sous Chef" => 0, # salaried
-        "General Manager" => 0, # salaried
-        "Line Cook" => 70..85,
-        "Prep Cook" => 60..75,
-        "Dishwasher" => 55..70,
-        "Server" => 50..70,
-        "Bartender" => 45..65,
-        "Host" => 40..55,
-        "Busser" => 35..50,
+        'Head Chef' => 0, # salaried
+        'Sous Chef' => 0, # salaried
+        'General Manager' => 0, # salaried
+        'Line Cook' => 70..85,
+        'Prep Cook' => 60..75,
+        'Dishwasher' => 55..70,
+        'Server' => 50..70,
+        'Bartender' => 45..65,
+        'Host' => 40..55,
+        'Busser' => 35..50
       }.freeze
 
       def initialize(config: nil)
@@ -73,10 +73,10 @@ module GustoSandboxSimulator
         logger.info "Generating payroll for #{start_date} to #{end_date} (check: #{check_date})"
 
         payroll = services.payroll.create_off_cycle_payroll(
-          off_cycle_reason: "Bonus",
+          off_cycle_reason: 'Bonus',
           start_date: start_date,
           end_date: end_date,
-          check_date: check_date,
+          check_date: check_date
         )
 
         if payroll
@@ -84,7 +84,7 @@ module GustoSandboxSimulator
           process_single_payroll(payroll, results)
           results
         else
-          { processed: 0, skipped: 0, errors: ["Failed to create off-cycle payroll"] }
+          { processed: 0, skipped: 0, errors: ['Failed to create off-cycle payroll'] }
         end
       end
 
@@ -96,7 +96,7 @@ module GustoSandboxSimulator
       def sync_processed(start_date: nil, end_date: nil)
         payrolls = services.payroll.processed_payrolls(
           start_date: start_date,
-          end_date: end_date,
+          end_date: end_date
         )
 
         logger.info "Found #{payrolls.size} processed payrolls"
@@ -109,7 +109,7 @@ module GustoSandboxSimulator
       private
 
       def process_single_payroll(payroll, results)
-        payroll_id = payroll["payroll_id"] || payroll["uuid"]
+        payroll_id = payroll['payroll_id'] || payroll['uuid']
 
         unless payroll_id
           results[:skipped] += 1
@@ -120,7 +120,7 @@ module GustoSandboxSimulator
         full_payroll = services.payroll.get_payroll(payroll_id: payroll_id)
 
         # Build employee compensations
-        employees = full_payroll["employee_compensations"] || []
+        employees = full_payroll['employee_compensations'] || []
         if employees.empty?
           logger.warn "No employees in payroll #{payroll_id}, skipping"
           results[:skipped] += 1
@@ -143,26 +143,26 @@ module GustoSandboxSimulator
       end
 
       def build_compensations(employees, payroll)
-        pay_period = payroll["pay_period"] || {}
-        start_date = Date.parse(pay_period["start_date"]) rescue Date.today # rubocop:disable Style/RescueModifier
-        end_date = Date.parse(pay_period["end_date"]) rescue Date.today # rubocop:disable Style/RescueModifier
+        pay_period = payroll['pay_period'] || {}
+        start_date = Date.parse(pay_period['start_date']) rescue Date.today # rubocop:disable Style/RescueModifier
+        end_date = Date.parse(pay_period['end_date']) rescue Date.today # rubocop:disable Style/RescueModifier
         days = (end_date - start_date).to_i + 1
 
         employees.map do |emp|
-          employee_uuid = emp["employee_uuid"] || emp["employee_id"]
-          fixed_compensations = emp["fixed_compensations"] || []
-          hourly_compensations = emp["hourly_compensations"] || []
+          employee_uuid = emp['employee_uuid'] || emp['employee_id']
+          fixed_compensations = emp['fixed_compensations'] || []
+          hourly_compensations = emp['hourly_compensations'] || []
 
           # Generate realistic hours for hourly employees
           hourly_compensations = hourly_compensations.map do |hc|
             hours = generate_hours_for_period(days)
-            hc.merge("hours" => format("%.2f", hours))
+            hc.merge('hours' => format('%.2f', hours))
           end
 
           {
-            "employee_uuid" => employee_uuid,
-            "fixed_compensations" => fixed_compensations,
-            "hourly_compensations" => hourly_compensations,
+            'employee_uuid' => employee_uuid,
+            'fixed_compensations' => fixed_compensations,
+            'hourly_compensations' => hourly_compensations
           }
         end
       end
@@ -187,26 +187,26 @@ module GustoSandboxSimulator
       def persist_payroll_run(payroll)
         return unless Database.connected?
 
-        totals = payroll["totals"] || {}
-        period = payroll["pay_period"] || {}
-        payroll_id = payroll["payroll_id"] || payroll["uuid"]
+        totals = payroll['totals'] || {}
+        period = payroll['pay_period'] || {}
+        payroll_id = payroll['payroll_id'] || payroll['uuid']
 
         Models::PayrollRun.find_or_create_by!(
           gusto_company_uuid: config.company_uuid,
-          pay_period_start: period["start_date"],
-          pay_period_end: period["end_date"],
+          pay_period_start: period['start_date'],
+          pay_period_end: period['end_date']
         ) do |run|
           run.gusto_payroll_id = payroll_id
-          run.check_date = payroll["check_date"]
-          run.status = payroll["processed"] ? "processed" : "pending"
-          run.gross_pay_cents = dollars_to_cents(totals["gross_pay"])
-          run.net_pay_cents = dollars_to_cents(totals["net_pay"])
-          run.employer_taxes_cents = dollars_to_cents(totals["employer_taxes"])
-          run.employee_taxes_cents = dollars_to_cents(totals["employee_taxes"])
-          run.benefits_cents = dollars_to_cents(totals["benefits"])
-          run.reimbursements_cents = dollars_to_cents(totals["reimbursements"])
-          run.employee_count = (payroll["employee_compensations"] || []).size
-          run.employee_compensations = payroll["employee_compensations"] || []
+          run.check_date = payroll['check_date']
+          run.status = payroll['processed'] ? 'processed' : 'pending'
+          run.gross_pay_cents = dollars_to_cents(totals['gross_pay'])
+          run.net_pay_cents = dollars_to_cents(totals['net_pay'])
+          run.employer_taxes_cents = dollars_to_cents(totals['employer_taxes'])
+          run.employee_taxes_cents = dollars_to_cents(totals['employee_taxes'])
+          run.benefits_cents = dollars_to_cents(totals['benefits'])
+          run.reimbursements_cents = dollars_to_cents(totals['reimbursements'])
+          run.employee_count = (payroll['employee_compensations'] || []).size
+          run.employee_compensations = payroll['employee_compensations'] || []
         end
       rescue StandardError => e
         logger.debug "Failed to persist payroll run: #{e.message}"

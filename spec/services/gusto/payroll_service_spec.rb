@@ -97,6 +97,18 @@ RSpec.describe GustoSandboxSimulator::Services::Gusto::PayrollService do
     end
   end
 
+  describe "#list_payrolls when result is not an array" do
+    before do
+      stub_request(:get, "#{base_url}/companies/#{company_uuid}/payrolls")
+        .to_return(status: 200, body: { "error" => "unexpected" }.to_json)
+    end
+
+    it "returns empty array" do
+      result = service.list_payrolls
+      expect(result).to eq([])
+    end
+  end
+
   describe "#unprocessed_payrolls" do
     before do
       stub_request(:get, "#{base_url}/companies/#{company_uuid}/payrolls?processed=false")

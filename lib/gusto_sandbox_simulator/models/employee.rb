@@ -12,8 +12,8 @@ module GustoSandboxSimulator
       validates :compensation_type, presence: true, inclusion: { in: %w[hourly salary] }
       validates :rate_cents, presence: true, numericality: { greater_than: 0 }
 
-      scope :hourly, -> { where(compensation_type: "hourly") }
-      scope :salaried, -> { where(compensation_type: "salary") }
+      scope :hourly, -> { where(compensation_type: 'hourly') }
+      scope :salaried, -> { where(compensation_type: 'salary') }
       scope :active, -> { where(active: true) }
 
       def rate_dollars
@@ -21,7 +21,7 @@ module GustoSandboxSimulator
       end
 
       def annual_salary
-        return rate_cents / 100.0 if compensation_type == "salary"
+        return rate_cents / 100.0 if compensation_type == 'salary'
 
         # Estimate annual from hourly: rate * 2080 hours/year
         (rate_cents / 100.0) * 2080

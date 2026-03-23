@@ -6,23 +6,23 @@ module GustoSandboxSimulator
                   :log_level, :database_url, :business_type
 
     # Gusto API base URLs
-    DEMO_URL = "https://api.gusto-demo.com/"
-    PRODUCTION_URL = "https://api.gusto.com/"
+    DEMO_URL = 'https://api.gusto-demo.com/'
+    PRODUCTION_URL = 'https://api.gusto.com/'
 
     # Default API version header
-    DEFAULT_API_VERSION = "2024-04-01"
+    DEFAULT_API_VERSION = '2024-04-01'
 
     # Path to companies JSON file
-    COMPANIES_FILE = File.join(File.dirname(__FILE__), "..", "..", ".env.json")
+    COMPANIES_FILE = File.join(File.dirname(__FILE__), '..', '..', '.env.json')
 
     def initialize
-      @company_uuid  = ENV.fetch("GUSTO_COMPANY_UUID", nil)
-      @access_token  = ENV.fetch("GUSTO_ACCESS_TOKEN", nil)
-      @environment   = resolve_environment(ENV.fetch("GUSTO_ENVIRONMENT", "demo"))
-      @api_version   = ENV.fetch("GUSTO_API_VERSION", DEFAULT_API_VERSION)
-      @log_level     = parse_log_level(ENV.fetch("LOG_LEVEL", "INFO"))
-      @business_type = ENV.fetch("BUSINESS_TYPE", "restaurant").to_sym
-      @database_url  = ENV.fetch("DATABASE_URL", nil)
+      @company_uuid  = ENV.fetch('GUSTO_COMPANY_UUID', nil)
+      @access_token  = ENV.fetch('GUSTO_ACCESS_TOKEN', nil)
+      @environment   = resolve_environment(ENV.fetch('GUSTO_ENVIRONMENT', 'demo'))
+      @api_version   = ENV.fetch('GUSTO_API_VERSION', DEFAULT_API_VERSION)
+      @log_level     = parse_log_level(ENV.fetch('LOG_LEVEL', 'INFO'))
+      @business_type = ENV.fetch('BUSINESS_TYPE', 'restaurant').to_sym
+      @database_url  = ENV.fetch('DATABASE_URL', nil)
 
       # Load from .env.json if company_uuid not set in ENV
       load_from_companies_file if @company_uuid.nil? || @company_uuid.empty?
@@ -38,7 +38,7 @@ module GustoSandboxSimulator
       return self if companies.empty?
 
       company = if company_uuid
-                  companies.find { |c| c["GUSTO_COMPANY_UUID"] == company_uuid }
+                  companies.find { |c| c['GUSTO_COMPANY_UUID'] == company_uuid }
                 elsif index
                   companies[index]
                 else
@@ -61,15 +61,15 @@ module GustoSandboxSimulator
     def available_companies
       load_companies_file.map do |c|
         {
-          uuid: c["GUSTO_COMPANY_UUID"],
-          name: c["GUSTO_COMPANY_NAME"],
+          uuid: c['GUSTO_COMPANY_UUID'],
+          name: c['GUSTO_COMPANY_NAME']
         }
       end
     end
 
     def validate!
-      raise ConfigurationError, "GUSTO_COMPANY_UUID is required" if company_uuid.nil? || company_uuid.empty?
-      raise ConfigurationError, "GUSTO_ACCESS_TOKEN is required" if access_token.nil? || access_token.empty?
+      raise ConfigurationError, 'GUSTO_COMPANY_UUID is required' if company_uuid.nil? || company_uuid.empty?
+      raise ConfigurationError, 'GUSTO_ACCESS_TOKEN is required' if access_token.nil? || access_token.empty?
 
       true
     end
@@ -78,7 +78,7 @@ module GustoSandboxSimulator
       @logger ||= Logger.new($stdout).tap do |log|
         log.level = @log_level
         log.formatter = proc do |severity, datetime, _progname, msg|
-          timestamp = datetime.strftime("%Y-%m-%d %H:%M:%S")
+          timestamp = datetime.strftime('%Y-%m-%d %H:%M:%S')
           "[#{timestamp}] #{severity.ljust(5)} | #{msg}\n"
         end
       end
@@ -93,7 +93,7 @@ module GustoSandboxSimulator
       data = JSON.parse(File.read(COMPANIES_FILE))
       return nil if data.is_a?(Array)
 
-      data["DATABASE_URL"]
+      data['DATABASE_URL']
     rescue JSON::ParserError
       nil
     end
@@ -115,20 +115,20 @@ module GustoSandboxSimulator
       data = JSON.parse(File.read(COMPANIES_FILE))
       return data if data.is_a?(Array)
 
-      data.fetch("companies", [])
+      data.fetch('companies', [])
     rescue JSON::ParserError => e
       warn "Failed to parse #{COMPANIES_FILE}: #{e.message}"
       []
     end
 
     def apply_company_config(company)
-      @company_uuid = company["GUSTO_COMPANY_UUID"]
-      @access_token = company["GUSTO_ACCESS_TOKEN"] unless company["GUSTO_ACCESS_TOKEN"].to_s.empty?
+      @company_uuid = company['GUSTO_COMPANY_UUID']
+      @access_token = company['GUSTO_ACCESS_TOKEN'] unless company['GUSTO_ACCESS_TOKEN'].to_s.empty?
     end
 
     def resolve_environment(env)
       case env.to_s.downcase
-      when "production", "prod"
+      when 'production', 'prod'
         PRODUCTION_URL
       else
         DEMO_URL
@@ -137,10 +137,10 @@ module GustoSandboxSimulator
 
     def parse_log_level(level)
       case level.to_s.upcase
-      when "DEBUG" then Logger::DEBUG
-      when "WARN"  then Logger::WARN
-      when "ERROR" then Logger::ERROR
-      when "FATAL" then Logger::FATAL
+      when 'DEBUG' then Logger::DEBUG
+      when 'WARN'  then Logger::WARN
+      when 'ERROR' then Logger::ERROR
+      when 'FATAL' then Logger::FATAL
       else Logger::INFO
       end
     end

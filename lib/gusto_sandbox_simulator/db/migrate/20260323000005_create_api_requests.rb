@@ -2,7 +2,7 @@
 
 class CreateApiRequests < ActiveRecord::Migration[8.0]
   def change
-    create_table :api_requests, id: :uuid, default: "gen_random_uuid()" do |t|
+    create_table :api_requests, id: :uuid, default: 'gen_random_uuid()' do |t|
       t.string :http_method, null: false
       t.string :url, null: false
       t.jsonb :request_payload, default: {}

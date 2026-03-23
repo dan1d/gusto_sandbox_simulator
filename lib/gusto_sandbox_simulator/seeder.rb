@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "factory_bot"
+require 'factory_bot'
 
 module GustoSandboxSimulator
   # Seeds the database with realistic restaurant employee data using FactoryBot.
@@ -14,8 +14,8 @@ module GustoSandboxSimulator
           head_chef sous_chef line_cook_1 line_cook_2 prep_cook dishwasher
           general_manager server_1 server_2 server_3 bartender_1 bartender_2
           host busser
-        ],
-      },
+        ]
+      }
     }.freeze
 
     TOTAL_BUSINESS_TYPES = SEED_MAP.size
@@ -47,7 +47,7 @@ module GustoSandboxSimulator
       GustoSandboxSimulator.logger.info(
         "Seeding complete: #{counts[:business_types]} business types, " \
         "#{counts[:employees]} employees " \
-        "(#{counts[:created]} created, #{counts[:found]} found)",
+        "(#{counts[:created]} created, #{counts[:found]} found)"
       )
 
       counts
@@ -61,7 +61,7 @@ module GustoSandboxSimulator
       key = business_type.to_sym
       unless SEED_MAP.key?(key)
         raise ArgumentError,
-              "Unknown business type: #{key}. Valid types: #{SEED_MAP.keys.join(", ")}"
+              "Unknown business type: #{key}. Valid types: #{SEED_MAP.keys.join(', ')}"
       end
 
       { key => SEED_MAP[key] }
@@ -80,7 +80,7 @@ module GustoSandboxSimulator
       record = Models::Employee.find_or_create_by!(
         first_name: attrs[:first_name],
         last_name: attrs[:last_name],
-        business_type: business_type,
+        business_type: business_type
       ) do |emp|
         emp.assign_attributes(attrs.except(:business_type_id))
       end

@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 FactoryBot.define do
-  factory :payroll_run, class: "GustoSandboxSimulator::Models::PayrollRun" do
+  factory :payroll_run, class: 'GustoSandboxSimulator::Models::PayrollRun' do
     gusto_company_uuid { SecureRandom.uuid }
     gusto_payroll_id { SecureRandom.uuid }
     pay_period_start { Date.new(2026, 3, 1) }
     pay_period_end { Date.new(2026, 3, 15) }
     check_date { Date.new(2026, 3, 20) }
-    status { "processed" }
+    status { 'processed' }
     gross_pay_cents { 1_500_000 }
     net_pay_cents { 1_125_000 }
     employer_taxes_cents { 120_000 }
@@ -18,11 +18,11 @@ FactoryBot.define do
     employee_compensations { [] }
 
     trait :processed do
-      status { "processed" }
+      status { 'processed' }
     end
 
     trait :pending do
-      status { "pending" }
+      status { 'pending' }
     end
   end
 end

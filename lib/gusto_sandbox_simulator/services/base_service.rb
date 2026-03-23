@@ -45,7 +45,7 @@ module GustoSandboxSimulator
           response_payload: parsed,
           duration_ms: duration_ms,
           resource_type: resource_type,
-          resource_id: resource_id,
+          resource_id: resource_id
         )
 
         parsed
@@ -65,7 +65,7 @@ module GustoSandboxSimulator
           duration_ms: duration_ms,
           error_message: "HTTP #{e.http_code}: #{e.message}",
           resource_type: resource_type,
-          resource_id: resource_id,
+          resource_id: resource_id
         )
 
         handle_api_error(e)
@@ -79,7 +79,7 @@ module GustoSandboxSimulator
           duration_ms: duration_ms,
           error_message: e.message,
           resource_type: resource_type,
-          resource_id: resource_id,
+          resource_id: resource_id
         )
 
         logger.error "Request failed: #{e.message}"
@@ -98,15 +98,15 @@ module GustoSandboxSimulator
 
       def headers
         {
-          "Authorization" => "Bearer #{config.access_token}",
-          "Content-Type" => "application/json",
-          "Accept" => "application/json",
-          "X-Gusto-API-Version" => config.api_version,
+          'Authorization' => "Bearer #{config.access_token}",
+          'Content-Type' => 'application/json',
+          'Accept' => 'application/json',
+          'X-Gusto-API-Version' => config.api_version
         }
       end
 
       def build_url(path, params = nil)
-        base = path.start_with?("http") ? path : "#{config.environment}v1/#{path}"
+        base = path.start_with?('http') ? path : "#{config.environment}v1/#{path}"
         return base unless params&.any?
 
         uri = URI(base)
@@ -130,7 +130,7 @@ module GustoSandboxSimulator
         JSON.parse(response.body)
       rescue JSON::ParserError => e
         logger.error "Failed to parse response: #{e.message}"
-        raise ApiError, "Invalid JSON response"
+        raise ApiError, 'Invalid JSON response'
       end
 
       def handle_api_error(error)
@@ -142,10 +142,10 @@ module GustoSandboxSimulator
         body = begin
           JSON.parse(error.response.body)
         rescue StandardError
-          { "message" => error.response.body }
+          { 'message' => error.response.body }
         end
 
-        message = body["message"] || body.to_s
+        message = body['message'] || body.to_s
         logger.error "API Error (#{error.http_code}): #{body}"
         raise ApiError, "HTTP #{error.http_code}: #{message}"
       end
@@ -174,7 +174,7 @@ module GustoSandboxSimulator
           duration_ms: duration_ms,
           error_message: error_message,
           resource_type: resource_type,
-          resource_id: resource_id,
+          resource_id: resource_id
         }
 
         attrs[:gusto_company_uuid] = config.company_uuid if config&.company_uuid.present?

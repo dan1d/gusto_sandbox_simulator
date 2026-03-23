@@ -9,34 +9,34 @@ module GustoSandboxSimulator
 
       # Default restaurant employee roster
       RESTAURANT_EMPLOYEES = [
-        { first_name: "Maria", last_name: "Rodriguez", role: "Head Chef", department: "Kitchen",
-          compensation_type: "salary", rate_cents: 5_500_000 },
-        { first_name: "James", last_name: "Chen", role: "Sous Chef", department: "Kitchen",
-          compensation_type: "salary", rate_cents: 4_500_000 },
-        { first_name: "David", last_name: "Kim", role: "Line Cook", department: "Kitchen",
-          compensation_type: "hourly", rate_cents: 1_800 },
-        { first_name: "Sarah", last_name: "Johnson", role: "Line Cook", department: "Kitchen",
-          compensation_type: "hourly", rate_cents: 1_700 },
-        { first_name: "Miguel", last_name: "Torres", role: "Prep Cook", department: "Kitchen",
-          compensation_type: "hourly", rate_cents: 1_500 },
-        { first_name: "Omar", last_name: "Hassan", role: "Dishwasher", department: "Kitchen",
-          compensation_type: "hourly", rate_cents: 1_400 },
-        { first_name: "Jessica", last_name: "Williams", role: "General Manager", department: "Management",
-          compensation_type: "salary", rate_cents: 5_000_000 },
-        { first_name: "Emily", last_name: "Davis", role: "Server", department: "Front of House",
-          compensation_type: "hourly", rate_cents: 550 },
-        { first_name: "Brandon", last_name: "Lee", role: "Server", department: "Front of House",
-          compensation_type: "hourly", rate_cents: 550 },
-        { first_name: "Ashley", last_name: "Martinez", role: "Server", department: "Front of House",
-          compensation_type: "hourly", rate_cents: 550 },
-        { first_name: "Tyler", last_name: "Brown", role: "Bartender", department: "Bar",
-          compensation_type: "hourly", rate_cents: 700 },
-        { first_name: "Nicole", last_name: "Taylor", role: "Bartender", department: "Bar",
-          compensation_type: "hourly", rate_cents: 700 },
-        { first_name: "Sophia", last_name: "Anderson", role: "Host", department: "Front of House",
-          compensation_type: "hourly", rate_cents: 1_400 },
-        { first_name: "Marcus", last_name: "Wilson", role: "Busser", department: "Front of House",
-          compensation_type: "hourly", rate_cents: 1_200 },
+        { first_name: 'Maria', last_name: 'Rodriguez', role: 'Head Chef', department: 'Kitchen',
+          compensation_type: 'salary', rate_cents: 5_500_000 },
+        { first_name: 'James', last_name: 'Chen', role: 'Sous Chef', department: 'Kitchen',
+          compensation_type: 'salary', rate_cents: 4_500_000 },
+        { first_name: 'David', last_name: 'Kim', role: 'Line Cook', department: 'Kitchen',
+          compensation_type: 'hourly', rate_cents: 1_800 },
+        { first_name: 'Sarah', last_name: 'Johnson', role: 'Line Cook', department: 'Kitchen',
+          compensation_type: 'hourly', rate_cents: 1_700 },
+        { first_name: 'Miguel', last_name: 'Torres', role: 'Prep Cook', department: 'Kitchen',
+          compensation_type: 'hourly', rate_cents: 1_500 },
+        { first_name: 'Omar', last_name: 'Hassan', role: 'Dishwasher', department: 'Kitchen',
+          compensation_type: 'hourly', rate_cents: 1_400 },
+        { first_name: 'Jessica', last_name: 'Williams', role: 'General Manager', department: 'Management',
+          compensation_type: 'salary', rate_cents: 5_000_000 },
+        { first_name: 'Emily', last_name: 'Davis', role: 'Server', department: 'Front of House',
+          compensation_type: 'hourly', rate_cents: 550 },
+        { first_name: 'Brandon', last_name: 'Lee', role: 'Server', department: 'Front of House',
+          compensation_type: 'hourly', rate_cents: 550 },
+        { first_name: 'Ashley', last_name: 'Martinez', role: 'Server', department: 'Front of House',
+          compensation_type: 'hourly', rate_cents: 550 },
+        { first_name: 'Tyler', last_name: 'Brown', role: 'Bartender', department: 'Bar',
+          compensation_type: 'hourly', rate_cents: 700 },
+        { first_name: 'Nicole', last_name: 'Taylor', role: 'Bartender', department: 'Bar',
+          compensation_type: 'hourly', rate_cents: 700 },
+        { first_name: 'Sophia', last_name: 'Anderson', role: 'Host', department: 'Front of House',
+          compensation_type: 'hourly', rate_cents: 1_400 },
+        { first_name: 'Marcus', last_name: 'Wilson', role: 'Busser', department: 'Front of House',
+          compensation_type: 'hourly', rate_cents: 1_200 }
       ].freeze
 
       def initialize(config: nil)
@@ -52,7 +52,7 @@ module GustoSandboxSimulator
         logger.info "Setting up employees for company #{config.company_uuid}..."
 
         existing = services.employee.list_employees
-        existing_names = existing.map { |e| "#{e["first_name"]} #{e["last_name"]}".downcase }.to_set
+        existing_names = existing.to_set { |e| "#{e['first_name']} #{e['last_name']}".downcase }
 
         created = 0
         found = 0
@@ -82,7 +82,7 @@ module GustoSandboxSimulator
         return unless Database.connected?
 
         Models::Employee.delete_all
-        logger.info "All local employee records deleted"
+        logger.info 'All local employee records deleted'
       end
 
       private
@@ -92,7 +92,7 @@ module GustoSandboxSimulator
 
         services.employee.create_employee(
           first_name: emp[:first_name],
-          last_name: emp[:last_name],
+          last_name: emp[:last_name]
         )
       rescue ApiError => e
         logger.warn "Failed to create #{emp[:first_name]} #{emp[:last_name]}: #{e.message}"
@@ -105,7 +105,7 @@ module GustoSandboxSimulator
         Models::Employee.find_or_create_by!(
           first_name: emp[:first_name],
           last_name: emp[:last_name],
-          business_type: bt,
+          business_type: bt
         ) do |record|
           record.role = emp[:role]
           record.department = emp[:department]
